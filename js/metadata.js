@@ -1,6 +1,7 @@
 // Parser header audio: hanya membaca potongan file (header/moov), bukan seluruh file.
 import {flacTags,id3,mp4tags,ogg,aiff,riffTags} from './tags.js';
 const A=String.fromCharCode;
+const safe4cc=s=>String(s||'').replace(/[^a-zA-Z0-9 ._-]/g,'').trim()||'Unknown';
 export async function readInfo(f){
   const rd=async(o,n)=>new DataView(await f.slice(o,o+n).arrayBuffer());
   const tx=(d,o,n)=>{let s='';for(let i=0;i<n&&o+i<d.byteLength;i++)s+=A(d.getUint8(o+i));return s};
@@ -39,7 +40,7 @@ export async function readInfo(f){
     const r={container:'MP4/M4A'},hd=find('mdhd'),s=find('stsd');
     if(hd>0){const v=mv.getUint8(hd+4),ts=mv.getUint32(hd+(v?24:16)),du=v?mv.getUint32(hd+28)*2**32+mv.getUint32(hd+32):mv.getUint32(hd+20);r.dur=ts?du/ts:null}
     if(s>0){const e=s+12,fm=tx(mv,e+4,4);
-      Object.assign(r,{codec:fm==='alac'?'ALAC':fm==='mp4a'?'AAC':fm,lossless:fm==='alac'?true:fm==='mp4a'?false:null,ch:mv.getUint16(e+24),sr:mv.getUint16(e+32)});
+      Object.assign(r,{codec:fm==='alac'?'ALAC':fm==='mp4a'?'AAC':safe4cc(fm),lossless:fm==='alac'?true:fm==='mp4a'?false:null,ch:mv.getUint16(e+24),sr:mv.getUint16(e+32)});
       if(fm==='alac'){const a=find('alac',e+8);if(a>0){r.bits=mv.getUint8(a+13);r.ch=mv.getUint8(a+17);r.sr=mv.getUint32(a+28)}}}
     if(r.dur)r.br=(md||f.size)*8/r.dur;
     return Object.assign(r,mp4tags(mv))};
